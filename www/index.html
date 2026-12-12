@@ -170,7 +170,7 @@ async function ping(){if(applyInvite($("srv").value))lastSync=0;await syncServer
   if(!r.ok||(await r.text()).trim()!=="ok")throw 0;$("dot").className="dot ok";$("sst").textContent="Сервер подключён"}
  catch(e){$("dot").className="dot bad";$("sst").textContent="Нет связи или неверный пароль"}}
 ping();
-$("st").textContent="Версия 17";
+$("st").textContent="Версия 18";
 document.querySelectorAll(".plus,.fab").forEach(b=>{b.addEventListener("touchend",e=>{e.preventDefault();sheet(1)},{passive:false});b.addEventListener("click",()=>sheet(1))});
 const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 let DownloadCtl=null, nativeImporting=false;
@@ -187,7 +187,7 @@ window.addEventListener("pageshow",()=>syncNativeCompleted());
 let bgRun=0,bgTimer=0;
 const merge=()=>new Promise(r=>{tx("readonly").getAll().onsuccess=e=>{for(const x of e.target.result){const l=tracks.find(t=>t.id==x.id);
  if(!l){if(!x.pls)x.pls=x.pl?[x.pl]:[];tracks.push(x)}else if(!l.blob&&x.blob){l.blob=x.blob;l.fail=0}else if(!l.blob&&x.fail&&!l.fail)l.fail=1}draw();r()}});
-async function bgReady(){try{if(native||!("BackgroundFetchManager"in window)||!/^https?:$/.test(location.protocol)||!navigator.serviceWorker)return false;
+async function bgReady(){try{if(localStorage.getItem("bg")!=="1")return false;if(native||!("BackgroundFetchManager"in window)||!/^https?:$/.test(location.protocol)||!navigator.serviceWorker)return false;
  const r=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(no,3000))]);return !!r.backgroundFetch}catch(e){return false}}
 async function startBg(){const reg=await navigator.serviceWorker.ready;
  const c=await caches.open("mm-meta");await c.put("cfg",new Response(JSON.stringify({base:base(),key:$("key").value})));
