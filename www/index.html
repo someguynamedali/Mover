@@ -129,6 +129,8 @@ body.sheet #ov{opacity:1;pointer-events:auto}body.sheet #sh{transform:none}
 <input type="text" id="gid" placeholder="ID гиста (постоянная ссылка, необязательно)" style="width:100%;background:rgba(255,255,255,.07);border:0;border-radius:14px;padding:12px;color:var(--fg);font:inherit;margin-bottom:8px">
 <button class="pill g" onclick="ping()">Проверить сервер</button>
 <p style="margin-top:14px">Сервер запускается в Termux и нужен только пока идёт скачивание. Потом музыка играет без интернета. Нажми «⋯» у трека, чтобы добавить его в плейлист или удалить.</p>
+<button class="pill g" onclick="exportAll()" style="margin-top:12px">Сохранить музыку на телефон</button>
+<p style="margin-top:8px">Файлы попадут в папку «Загрузки» (имя «Артист - Название»). Если выбран плейлист-чип, сохранятся только его треки. Chrome может спросить разрешение на несколько загрузок: нажми «Разрешить».</p>
 <button class="pill g" id="rdl" onclick="togRadioDl()" style="margin-top:12px"></button>
 <p style="margin-top:8px">Когда в библиотеке мало похожего, радио само скачивает до 5 треков за раз (не больше 30 за сессию) в плейлист «Радио».</p>
 <button class="pill g" onclick="clearRadio()">Удалить докачанное радио</button>
@@ -174,7 +176,7 @@ async function ping(){if(applyInvite($("srv").value))lastSync=0;await syncServer
   if(!r.ok||(await r.text()).trim()!=="ok")throw 0;$("dot").className="dot ok";$("sst").textContent="Сервер подключён"}
  catch(e){$("dot").className="dot bad";$("sst").textContent="Нет связи или неверный пароль"}}
 ping();
-$("st").textContent="Версия 20";
+$("st").textContent="Версия 21";
 document.querySelectorAll(".plus,.fab").forEach(b=>{b.addEventListener("touchend",e=>{e.preventDefault();sheet(1)},{passive:false});b.addEventListener("click",()=>sheet(1))});
 const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 let DownloadCtl=null, nativeImporting=false;
@@ -247,6 +249,7 @@ function menu(t,pick){const m=$("mn"),pls=[...new Set(tracks.flatMap(x=>x.pls||[
   if(t.blob){add("Играть следующим",()=>{queue=queue.filter(x=>x!==t);queue.unshift(t);qLabel();prep();closeMenu();st("Следующим: "+t.title)});
    add("В конец очереди",()=>{if(!queue.includes(t))queue.push(t);qLabel();prep();closeMenu();st("В очереди: "+t.title)})}
   if(t.blob)add("Радио по этому треку",()=>{closeMenu();setRadio(true);play(t)});
+  if(t.blob)add("Сохранить на телефон",()=>{closeMenu();saveFile(t);st("Сохраняю: "+t.title+" → папка «Загрузки»")});
   add("Найти другую версию…",()=>{closeMenu();searchOpen(t.artist+" "+t.title,t)});
   add("Добавить в плейлист…",()=>menu(t,1));
   if(flt&&(t.pls||[]).includes(flt))add(`Убрать из «${flt}»`,()=>{t.pls=t.pls.filter(p=>p!=flt);save(t);closeMenu();draw()});
@@ -487,6 +490,14 @@ async function discover(seed){const k=seed.artist.toLowerCase();if(!radioDl||bus
 function clearRadio(){const l=tracks.filter(t=>(t.pls||[]).length==1&&t.pls[0]=="Радио");if(!l.length){st("Докачанного радио нет");return}
  if(!confirm(`Удалить ${l.length} докачанных треков?`))return;l.forEach(t=>tx("readwrite").delete(t.id));
  tracks=tracks.filter(x=>!l.includes(x));queue=queue.filter(x=>!l.includes(x));qLabel();if(l.includes(cur)){au.pause();cur=null}draw();sheet(0)}
+const extOf=b=>{const t=(b.type||"").toLowerCase();return t.includes("mpeg")?"mp3":t.includes("webm")?"webm":t.includes("ogg")?"ogg":"m4a"};
+const fname=t=>(t.artist+" - "+t.title).replace(/[\\/:*?"<>|]+/g,"_").slice(0,120)+"."+extOf(t.blob);
+function saveFile(t){const u=URL.createObjectURL(t.blob),a=document.createElement("a");a.href=u;a.download=fname(t);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+async function exportAll(){const l=tracks.filter(t=>t.blob&&(!flt||(t.pls||[]).includes(flt)));
+ if(!l.length){st("Нет скачанных треков для сохранения");return}
+ if(!confirm(`Сохранить ${l.length} треков в папку «Загрузки»${flt?` (плейлист «${flt}»)`:""}?`))return;
+ sheet(0);let i=0;for(const t of l){st(`Сохраняю ${++i} из ${l.length}: ${t.title}`);saveFile(t);await new Promise(r=>setTimeout(r,700))}
+ st(`Сохранено в «Загрузки»: ${l.length} треков`)}
 let MC=null;try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())MC=Capacitor.registerPlugin("MediaCtl")}catch(e){}
 const mc=(t,p)=>{try{if(MC&&t)MC.update({title:t.title,artist:t.artist,playing:p}).catch(()=>{})}catch(e){}};
 try{if(MC)MC.addListener("action",e=>{const a=e.a;if(a=="prev")step(-1);else if(a=="next")step(1);else if(a=="play")au.play();else if(a=="pause")au.pause();else toggle()})}catch(e){MC=null}
