@@ -7,6 +7,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle b) {
         registerPlugin(MediaPlugin.class);
+        registerPlugin(DownloadPlugin.class);
+        registerPlugin(IconPlugin.class);
         super.onCreate(b);
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
